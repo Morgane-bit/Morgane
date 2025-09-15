@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Détails Maison - Réservation</title>
+<style>
+body { font-family: Arial, sans-serif; margin:0; background:#f4f4f9; color:#333; }
+header { background:#2c3e50; color:white; padding:1rem; text-align:center; }
+nav a { color:white; margin:0 10px; text-decoration:none; font-weight:bold; }
+nav a.active { text-decoration:underline; }
+.container { max-width:1000px; margin:20px auto; padding:0 15px; }
+.gallery img { width:100%; max-height:400px; object-fit:cover; border-radius:10px; margin-bottom:10px; display:block; }
+.details, .contact { background:white; padding:20px; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1); margin-top:20px; }
+.details h2 { margin-top:0; }
+.details p { margin:5px 0; color:#555; }
+.contact input, .contact textarea, .contact button { width:100%; padding:10px; margin:5px 0; border-radius:5px; border:1px solid #ccc; }
+.contact button { background:#2c3e50; color:white; border:none; cursor:pointer; }
+#cancel-choice { margin-top:15px; background:#e74c3c; color:white; border:none; padding:10px 15px; border-radius:5px; cursor:pointer; }
+footer { background:#f4f4f4; padding:30px; margin-top:40px; text-align:center; border-top:1px solid #ddd; }
+footer a { margin:0 5px; text-decoration:none; color:#2c3e50; }
+.loader { text-align:center; padding:10px; color:#555; }
+.error { color:red; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏡 Location Maisons</h1>
+  <nav>
+    <a href="accueil.html">Accueil</a>
+    <a href="Reservation.html" class="active">Reservation</a>
+    <a href="connexion.html">Connexion / Inscription</a>
+    <a href="Tableau de bord.html">Tableau de bord</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div id="gallery" class="gallery"></div>
+
+  <div id="details" class="details">
+    <h2 id="titre">Chargement...</h2>
+    <p id="localisation"></p>
+    <p id="prix"></p>
+    <p id="caracteristiques"></p>
+    <p id="description"></p>
+    <p id="owner-contact" style="margin-top:10px;"></p>
+
+    <!-- Bouton annuler -->
+    <button id="cancel-choice">❌ Annuler cette réservation</button>
+  </div>
+
+  <div class="contact">
+    <h3>Contacter le propriétaire</h3>
+    <div id="form-status" class="loader" hidden> </div>
+    <form id="contact-form" novalidate>
+      <input type="text" name="nomClient" placeholder="Votre nom" required>
+      <input type="email" name="emailClient" placeholder="Votre email" required>
+      <input type="tel" name="telephone" placeholder="Votre numéro WhatsApp" required>
+      <textarea name="content" placeholder="Votre message" rows="5" required></textarea>
+      <button type="submit">Envoyer</button>
+    </form>
+    <p style="margin-top:10px; color:#555;" id="whatsapp-container" hidden>
+      Ou contactez directement via WhatsApp :
+      <a id="whatsapp-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+    </p>
+    <p id="contact-error" class="error" hidden></p>
+  </div>
+</div>
+
+<footer>
+  <div>
+    <h3>Location Maisons</h3>
+    <p>Votre plateforme pour trouver ou publier des maisons à louer facilement.</p>
+  </div>
+  <div>
+    <a href="accueil.html">Accueil</a>
+    <a href="Reservation.html">Reservation</a>
+    <a href="connexion.html">Connexion / Inscription</a>
+    <a href="Tableau de bord.html">Tableau de bord</a>
+  </div>
+  <div style="margin-top:10px;">
+    <p>📧 contact@locationmaisons.com | 📞 +229 90 00 00 00</p>
+  </div>
+</footer>
+
+<script>
+const BASE_URL = 'http://localhost:3000/api';
+
+// Récupère la maison sélectionnée depuis localStorage
+const maison = JSON.parse(localStorage.getItem('maisonSelectionnee') || '{}');
+
+if (!maison || !maison._id) {
+  alert("Aucune maison sélectionnée !");
+  document.getElementById('titre').textContent = "Maison introuvable";
+} else {
+  // Galerie
+  const gallery = document.getElementById('gallery');
+  const images = maison.images && maison.images.length ? maison.images : (maison.image ? [maison.image] : []);
+  if (images.length) {
+    images.forEach(src => {
+      const img = document.createElement('img');
+      img.src = src || 'https://via.placeholder.com/400x250';
+      img.alt = maison.titre;
+      gallery.appendChild(img);
+    });
+  } else {
+    const img = document.createElement('img');
+    img.src = 'https://via.placeholder.com/400x250';
+    gallery.appendChild(img);
+  }
+
+  // Détails
+  document.getElementById('titre').textContent = maison.titre || 'Sans titre';
+  document.getElementById('localisation').textContent = `📍 Localisation : ${maison.localisation || 'N/A'}`;
+  document.getElementById('prix').textContent = `💵 Prix : ${maison.prix || 'N/A'} FCFA / mois`;
+  document.getElementById('description').textContent = `Description : ${maison.description || 'Aucune description'}`;
+
+  // WhatsApp
+  if (maison.telephoneProprietaire) {
+    const tel = maison.telephoneProprietaire.replace(/\D/g,'');
+    const whatsappLink = document.getElementById('whatsapp-link');
+    whatsappLink.href = `https://wa.me/${tel}`;
+    whatsappLink.textContent = maison.telephoneProprietaire;
+    document.getElementById('whatsapp-container').hidden = false;
+  }
+}
+
+// Formulaire contact
+const form = document.getElementById('contact-form');
+const contactError = document.getElementById('contact-error');
+const statusEl = document.getElementById('form-status');
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  contactError.hidden = true;
+
+  const payload = {
+    nomClient: form.nomClient.value.trim(),
+    email: form.emailClient.value.trim(),
+    telephone: form.telephone.value.trim(),
+    message: form.content.value.trim(),
+    maisonId: maison._id
+  };
+
+  if (!payload.nomClient || !payload.email || !payload.telephone || !payload.message) {
+    contactError.textContent = "Veuillez remplir tous les champs obligatoires";
+    contactError.hidden = false;
+    return;
+  }
+
+  statusEl.hidden = false;
+  statusEl.textContent = "Envoi en cours…";
+
+  try {
+    const res = await fetch(`${BASE_URL}/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const result = await res.json();
+    if(result && result.success){
+      alert("Message envoyé au propriétaire !");
+      form.reset();
+    } else {
+      contactError.textContent = result.error || "Erreur lors de l'envoi";
+      contactError.hidden = false;
+    }
+  } catch(err) {
+    contactError.textContent = "Erreur réseau. Réessayez.";
+    contactError.hidden = false;
+  } finally {
+    statusEl.hidden = true;
+  }
+});
+
+// Annulation réservation
+const cancelBtn = document.getElementById('cancel-choice');
+cancelBtn.addEventListener('click', () => {
+  if(confirm("Voulez-vous vraiment annuler cette réservation ?")) {
+    localStorage.removeItem('maisonSelectionnee');
+    window.location.href = "accueil.html";
+  }
+});
+</script>
+</body>
+</html>

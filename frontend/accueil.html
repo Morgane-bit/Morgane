@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🏡 Location Maisons</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f4f4f9; color:#333; }
+    header { background:#2c3e50; color:white; padding:1rem; text-align:center; }
+    nav a { color:white; margin:0 10px; text-decoration:none; font-weight:bold; }
+    nav a.active { text-decoration:underline; }
+    h1 { text-align:center; margin:20px 0; }
+
+    .search-section { background:white; padding:20px; text-align:center; margin:20px; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+    .search-section input, .search-section select, .search-section button {
+      padding:10px; margin:5px; border-radius:5px; border:1px solid #ccc; width:200px;
+    }
+    @media(max-width:600px){ .search-section input, .search-section select, .search-section button { width:100%; } }
+
+    .maisons-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill,minmax(250px,1fr));
+      gap:15px;
+      padding:20px;
+    }
+    .maison {
+      background:white;
+      border-radius:10px;
+      overflow:hidden;
+      box-shadow:0 2px 5px rgba(0,0,0,0.1);
+      cursor:pointer;
+      transition:0.3s;
+      padding:10px;
+    }
+    .maison:hover { transform:scale(1.02); background:#f5faff; }
+    .maison img { width:100%; height:180px; object-fit:cover; border-radius:10px; }
+    .maison h3 { margin:10px 0 5px; font-size:18px; }
+    .maison p { margin:3px 0; color:#555; font-size:14px; }
+
+    .loader { text-align:center; padding:20px; font-size:18px; }
+    .error { color:red; text-align:center; padding:10px; }
+
+    footer { background:#f4f4f4; padding:30px; margin-top:40px; text-align:center; border-top:1px solid #ddd; }
+    footer a { margin:0 5px; text-decoration:none; color:#2c3e50; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🏡 Location Maisons</h1>
+  <nav>
+    <a href="accueil.html" class="active">Accueil</a> |
+    <a href="Reservation.html">Réservation</a> |
+    <a href="connexion.html">Connexion / Inscription</a>
+    <a href="Tableau de bord.html">Tableau de bord</a>
+  </nav>
+</header>
+
+<section class="search-section">
+  <h2>🔍 Rechercher une maison</h2>
+  <form id="searchForm" aria-label="Formulaire de recherche">
+    <input type="text" placeholder="Entrez une localisation..." name="localisation" aria-label="localisation">
+    <select name="type" aria-label="type de maison">
+      <option value="">-- Type de maison --</option>
+      <option value="appartement">Appartement</option>
+      <option value="villa">Villa</option>
+      <option value="studio">Studio</option>
+      <option value="chambre">Chambre</option>
+    </select>
+    <button type="submit">Rechercher</button>
+  </form>
+</section>
+
+<h1>Nos maisons disponibles</h1>
+<div class="maisons-container" id="maisons-container"></div>
+
+<footer>
+  <div>
+    <h3>Location Maisons</h3>
+    <p>Votre plateforme pour trouver ou publier des maisons à louer facilement.</p>
+  </div>
+  <div>
+    <a href="accueil.html">Accueil</a> |
+    <a href="Reservation.html">Réservation</a> |
+    <a href="connexion.html">Connexion / Inscription</a>
+    <a href="Tableau de bord.html">Tableau de bord</a>
+  </div>
+  <div style="margin-top:10px;">
+    <p>📧 contact@locationmaisons.com | 📞 +229 90 00 00 00</p>
+  </div>
+  <div style="margin-top:10px;">
+    <a href="#">Facebook</a> •
+    <a href="#">Instagram</a> •
+    <a href="#">LinkedIn</a>
+  </div>
+  <p style="margin-top:15px; font-size:13px; color:#555;">© 2025 Location Maisons - Tous droits réservés</p>
+</footer>
+
+<script>
+const BASE_URL = "http://localhost:3000/api"; 
+const form = document.getElementById("searchForm");
+const container = document.getElementById("maisons-container");
+
+function escapeHTML(str = '') {
+  return String(str).replace(/[&<>'"]/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])
+  );
+}
+
+function showLoader() {
+  container.innerHTML = '<div class="loader">⏳ Chargement des maisons…</div>';
+}
+
+function showError(message) {
+  container.innerHTML = `<div class="error">${escapeHTML(message)}</div>`;
+}
+
+function renderMaisons(maisons) {
+  container.innerHTML = "";
+  if (!Array.isArray(maisons) || maisons.length === 0) {
+    container.innerHTML = "<p>Aucune maison trouvée.</p>";
+    return;
+  }
+
+  maisons.forEach(maison => {
+    const maisonDiv = document.createElement("div");
+    maisonDiv.classList.add("maison");
+
+    maisonDiv.innerHTML = `
+      <img src="${maison.images && maison.images.length > 0 ? maison.images[0] : 'https://via.placeholder.com/400x250'}" alt="Image de la maison">
+      <h3>${escapeHTML(maison.titre || "Sans titre")}</h3>
+      <p><strong>📍 Localisation:</strong> ${escapeHTML(maison.localisation || "Inconnue")}</p>
+      <p><strong>💵 Prix:</strong> ${maison.prix ? escapeHTML(maison.prix + " FCFA / mois") : "N/A"}</p>
+    `;
+
+    // 🔗 Cliquer sur une maison = sauvegarder + rediriger
+    maisonDiv.addEventListener("click", () => {
+      if (maison._id) {
+        // Sauvegarde dans localStorage
+        localStorage.setItem("maisonSelectionnee", JSON.stringify(maison));
+
+        // Redirection
+        window.location.href = `Reservation.html?id=${encodeURIComponent(maison._id)}`;
+      } else {
+        console.error("Maison sans ID");
+      }
+    });
+
+    container.appendChild(maisonDiv);
+  });
+}
+
+async function fetchMaisons(query = "") {
+  try {
+    showLoader();
+    const res = await fetch(`${BASE_URL}/maisons${query}`);
+    if (!res.ok) throw new Error("Statut " + res.status);
+    const maisons = await res.json();
+    renderMaisons(maisons);
+  } catch (error) {
+    console.error("Erreur:", error);
+    showError("Impossible de charger les maisons.");
+  }
+}
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const localisation = form.localisation.value.trim();
+  const type = form.type.value;
+  const params = new URLSearchParams();
+  if (localisation) params.append("localisation", localisation);
+  if (type) params.append("type", type);
+  const query = params.toString() ? "?" + params.toString() : "";
+  fetchMaisons(query);
+});
+
+// Rafraîchissement après modification depuis un autre onglet
+window.addEventListener("focus", () => {
+  if (localStorage.getItem("refreshAccueil") === "1") {
+    fetchMaisons();
+    localStorage.removeItem("refreshAccueil");
+  }
+});
+
+// Chargement initial
+fetchMaisons();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connexion / Inscription - Location Maisons</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; background:#f4f4f9; color:#333; }
+  header { background:#2c3e50; color:white; padding:1rem; text-align:center; }
+  nav a { color:white; margin:0 10px; text-decoration:none; font-weight:bold; }
+  nav a.active { text-decoration:underline; }
+  .container { max-width:500px; margin:30px auto; padding:0 15px; }
+  .form-section { background:white; padding:20px; margin-bottom:20px; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+  .form-section h2 { margin-top:0; text-align:center; }
+  .form-section input, .form-section button { width:100%; padding:10px; margin:8px 0; border-radius:5px; border:1px solid #ccc; }
+  .form-section button { background:#2c3e50; color:white; border:none; cursor:pointer; transition:0.3s; }
+  .form-section button:hover { background:#1a252f; }
+  .error { color:red; font-size:14px; margin-top:5px; }
+  footer { background:#f4f4f4; padding:30px; margin-top:40px; text-align:center; border-top:1px solid #ddd; }
+  footer a { margin:0 5px; text-decoration:none; color:#2c3e50; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏡 Location Maisons</h1>
+  <nav>
+    <a href="accueil.html">Accueil</a> |
+    <a href="Reservation.html">Réservation</a> |
+    <a href="connexion.html" class="active">Connexion / Inscription</a>
+    <a href="Tableau de bord.html">Tableau de bord</a>
+  </nav>
+</header>
+
+<div class="container">
+
+  <!-- Inscription -->
+  <div class="form-section" id="inscription-section">
+    <h2>Créer un compte propriétaire</h2>
+    <form id="form-inscription">
+      <input id="nom" type="text" placeholder="Nom complet" required>
+      <input id="email-inscription" type="email" placeholder="Email" required>
+      <input id="telephone" type="tel" placeholder="Téléphone" required>
+      <input id="password-inscription" type="password" placeholder="Mot de passe" required>
+      <button type="submit">S'inscrire</button>
+      <p id="inscription-error" class="error" hidden></p>
+    </form>
+  </div>
+
+  <!-- Connexion -->
+  <div class="form-section" id="connexion-section">
+    <h2>Se connecter</h2>
+    <form id="form-connexion">
+      <input id="email-connexion" type="email" placeholder="Email" required>
+      <input id="password-connexion" type="password" placeholder="Mot de passe" required>
+      <button type="submit">Se connecter</button>
+      <p id="connexion-error" class="error" hidden></p>
+    </form>
+  </div>
+
+</div>
+
+<footer>
+  <div>
+    <h3>Location Maisons</h3>
+    <p>Votre plateforme pour trouver ou publier des maisons à louer facilement.</p>
+  </div>
+  <div>
+    <a href="accueil.html">Accueil</a> |
+    <a href="Reservation.html">Réservation</a> |
+    <a href="connexion.html">Connexion / Inscription</a>
+    <a href="Tableau de bord.html">Tableau de bord</a>
+  </div>
+  <div style="margin-top:10px;">
+    <p>📧 contact@locationmaisons.com | 📞 +229 90 00 00 00</p>
+  </div>
+  <div style="margin-top:10px;">
+    <a href="#">Facebook</a> •
+    <a href="#">Instagram</a> •
+    <a href="#">LinkedIn</a>
+  </div>
+  <p style="margin-top:15px; font-size:13px; color:#555;">© 2025 Location Maisons - Tous droits réservés</p>
+</footer>
+
+<script>
+const BASE_URL = 'http://localhost:3000/api';
+
+// --- Inscription ---
+document.getElementById('form-inscription').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById('inscription-error');
+  errorEl.hidden = true;
+
+  const data = {
+    nom: document.getElementById('nom').value.trim(),
+    email: document.getElementById('email-inscription').value.trim(),
+    telephone: document.getElementById('telephone').value.trim(),
+    password: document.getElementById('password-inscription').value
+  };
+
+  if (!data.nom || !data.email || !data.telephone || !data.password) {
+    errorEl.textContent = 'Veuillez remplir tous les champs.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  try {
+    const res = await fetch(`${BASE_URL}/proprietaire/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const result = await res.json();
+    if (result.success) {
+      alert('Inscription réussie ! Connectez-vous.');
+      e.target.reset();
+    } else {
+      errorEl.textContent = result.error || 'Erreur inscription';
+      errorEl.hidden = false;
+    }
+  } catch (err) {
+    errorEl.textContent = 'Erreur réseau : ' + err.message;
+    errorEl.hidden = false;
+  }
+});
+
+// --- Connexion ---
+document.getElementById('form-connexion').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById('connexion-error');
+  errorEl.hidden = true;
+
+  const data = {
+    email: document.getElementById('email-connexion').value.trim(),
+    password: document.getElementById('password-connexion').value
+  };
+
+  if (!data.email || !data.password) {
+    errorEl.textContent = 'Veuillez remplir tous les champs.';
+    errorEl.hidden = false;
+    return;
+  }
+
+  try {
+    const res = await fetch(`${BASE_URL}/proprietaire/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const result = await res.json();
+    if (res.ok && result.success) {
+      localStorage.setItem('token', result.token);
+      localStorage.setItem('proprietaire', JSON.stringify(result.proprietaire));
+      alert('Connexion réussie !');
+      window.location.href = 'tableau de bord.html';
+    } else {
+      errorEl.textContent = result.error || 'Email ou mot de passe incorrect';
+      errorEl.hidden = false;
+    }
+  } catch (err) {
+    errorEl.textContent = 'Erreur réseau : ' + err.message;
+    errorEl.hidden = false;
+  }
+});
+</script>
+
+</body>
+</html>

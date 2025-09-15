@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tableau de Bord - Propriétaire</title>
+<style>
+body { font-family: Arial, sans-serif; margin:0; background:#f4f4f9; }
+header { background:#2c3e50; color:white; padding:1rem; text-align:center; }
+nav a { color:white; margin:0 10px; text-decoration:none; font-weight:bold; cursor:pointer; }
+nav a.active { text-decoration:underline; }
+.container { max-width:1200px; margin:20px auto; padding:0 15px; display:flex; flex-wrap:wrap; gap:20px; }
+.section { background:white; padding:20px; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1); flex:1 1 100%; min-width:300px; display:none; }
+h2 { margin-top:0; text-align:center; }
+table { width:100%; border-collapse: collapse; margin-top:10px; }
+th, td { padding:10px; text-align:left; border-bottom:1px solid #ddd; }
+th { background:#f0f0f0; }
+input, select, textarea, button { width:100%; padding:10px; margin:5px 0; border-radius:5px; border:1px solid #ccc; }
+button { background:#2c3e50; color:white; border:none; cursor:pointer; }
+.notification { background:#e74c3c; color:white; padding:5px 10px; border-radius:20px; font-size:12px; }
+footer { background:#f4f4f4; padding:30px; margin-top:40px; text-align:center; border-top:1px solid #ddd; }
+footer a { margin:0 5px; text-decoration:none; color:#2c3e50; }
+@media(max-width:768px){ .container { flex-direction:column; } }
+.reply-input { width:100%; padding:5px; margin-top:5px; }
+.btn-reply, .btn-whatsapp { padding:5px 10px; margin-top:5px; background:#2c3e50; color:white; border:none; cursor:pointer; border-radius:3px; }
+.btn-whatsapp { background:#25D366; margin-left:5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏡 Tableau de Bord - Propriétaire</h1>
+  <nav>
+    <a onclick="showSection('profil')">Profil</a>
+    <a onclick="showSection('ajouter')">Ajouter Maison</a>
+    <a onclick="showSection('maisons')">Mes Maisons</a>
+    <a onclick="showSection('demandes')">Messages <span class="notification" id="notifCount">0</span></a>
+    <a onclick="showSection('stats')">Statistiques</a>
+    <a href="#" onclick="logout()">Déconnexion</a>
+  </nav>
+</header>
+
+<div class="container">
+
+  <!-- Profil -->
+  <div class="section" id="profil">
+    <h2>Profil</h2>
+    <form id="formProfil">
+      <input type="text" placeholder="Nom complet" id="nom">
+      <input type="email" placeholder="Email" id="email">
+      <input type="tel" placeholder="Téléphone" id="telephone">
+      <input type="password" placeholder="Mot de passe (laisser vide pour ne pas changer)" id="password">
+      <button type="submit">Modifier profil</button>
+      <button type="button" style="background:#e74c3c;margin-top:10px;" onclick="supprimerCompte()">Supprimer mon compte</button>
+    </form>
+  </div>
+
+  <!-- Ajouter / Modifier Maison -->
+  <div class="section" id="ajouter">
+    <h2 id="titreFormMaison">Ajouter une maison</h2>
+    <form id="formAjouterMaison">
+      <input type="text" placeholder="Titre de la maison" required>
+      <input type="text" placeholder="Localisation" required>
+      <select required>
+        <option value="">-- Type de maison --</option>
+        <option value="studio">Studio</option>
+        <option value="appartement">Appartement</option>
+        <option value="villa">Villa</option>
+        <option value="duplex">Duplex</option>
+        <option value="chambre">Chambre</option>
+      </select>
+      <input type="number" placeholder="Prix / mois" required>
+      <textarea placeholder="Description"></textarea>
+      <button type="submit">Ajouter maison</button>
+    </form>
+  </div>
+
+  <!-- Mes Maisons -->
+  <div class="section" id="maisons">
+    <h2>Mes maisons</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Titre</th><th>Localisation</th><th>Type</th><th>Prix</th><th>Description</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="maisonsBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Messages / Demandes -->
+  <div class="section" id="demandes">
+    <h2>Messages reçus</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Maison</th><th>Nom client</th><th>Email</th><th>Téléphone</th><th>Message</th><th>Réponse</th><th>Statut</th>
+        </tr>
+      </thead>
+      <tbody id="demandesBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="section" id="stats">
+  <div class="stat-card">
+    <p>Maisons publiées</p>
+    <h3 id="nbMaisons">0</h3>
+    </div>
+  <div class="stat-card">
+    <p>Réservations</p>    
+    <h3 id="nbReservations">0</h3>   
+  </div>
+  <div class="stat-card">
+   <p>Messages reçus</p>
+    <h3 id="nbMessages">0</h3>
+  </div>
+  <h2>📍 Maisons par Localisation</h2>
+  <ul id="statsLocalisation"></ul>
+  <h2>🏠 Maisons par Type</h2>
+  <ul id="statsType"></ul>
+ </div>
+
+</div>
+
+<footer>
+  <div>
+    <h3>Location Maisons</h3>
+    <p>Votre plateforme pour trouver ou publier des maisons à louer facilement.</p>
+  </div>
+  <div>
+    <a href="accueil.html">Accueil</a> |
+    <a href="Reservation.html">Reservation</a> |
+    <a href="Maisons.html">Toutes les maisons</a> |
+    <a href="connexion.html">Connexion / Inscription</a>
+  </div>
+  <div style="margin-top:10px;">
+    <p>📧 contact@locationmaisons.com | 📞 +229 90 00 00 00</p>
+  </div>
+  <div style="margin-top:10px;">
+    <a href="#">Facebook</a> •
+    <a href="#">Instagram</a> •
+    <a href="#">LinkedIn</a>
+  </div>
+  <p style="margin-top:15px; font-size:13px; color:#555;">© 2025 Location Maisons - Tous droits réservés</p>
+</footer>
+
+<script>
+const BASE_URL = 'http://localhost:3000/api';
+let currentMaisonId = null;
+
+// --- Auth header ---
+function authHeader() {
+  const t = localStorage.getItem('token');
+  if(!t){ alert("Vous devez vous connecter."); window.location.href = "connexion.html"; }
+  return { 'Authorization': 'Bearer ' + t };
+}
+
+// --- Gestion des sections ---
+function showSection(id){
+  document.querySelectorAll('.section').forEach(s=>s.style.display='none');
+  document.getElementById(id).style.display='block';
+}
+
+// --- Déconnexion ---
+function logout(){ localStorage.removeItem('token'); window.location.href="connexion.html"; }
+
+// --- Supprimer compte ---
+async function supprimerCompte(){
+  if(!confirm("Voulez-vous vraiment supprimer votre compte ?")) return;
+  try{
+    const res = await fetch(`${BASE_URL}/proprietaire/delete`, { method:'DELETE', headers: authHeader() });
+    const result = await res.json().catch(()=>({}));
+    if(!res.ok){ alert(result.error||'Erreur'); return; }
+    alert(result.message || "Compte supprimé !");
+    logout();
+  }catch(err){ console.error(err); alert("Erreur réseau"); }
+}
+
+// --- Profil ---
+const formProfil = document.getElementById('formProfil');
+async function loadProfil(){
+  const res = await fetch(`${BASE_URL}/proprietaire/me`, { headers: authHeader() });
+  const data = await res.json();
+  document.getElementById('nom').value = data.nom;
+  document.getElementById('email').value = data.email;
+  document.getElementById('telephone').value = data.telephone;
+}
+formProfil.addEventListener('submit', async e=>{
+  e.preventDefault();
+  const nom = document.getElementById('nom').value;
+  const email = document.getElementById('email').value;
+  const telephone = document.getElementById('telephone').value;
+  const password = document.getElementById('password').value;
+  const res = await fetch(`${BASE_URL}/proprietaire/update`, {
+    method:'PUT', headers:{...authHeader(),'Content-Type':'application/json'},
+    body:JSON.stringify({nom,email,telephone,password})
+  });
+  const result = await res.json();
+  alert(result.message || result.error);
+});
+
+// --- Mes Maisons ---
+async function loadMaisons(){
+  const res = await fetch(`${BASE_URL}/maisons/mes-maisons`, { headers: authHeader() });
+  const maisons = await res.json();
+  const tbody = document.getElementById('maisonsBody');
+  tbody.innerHTML='';
+  maisons.forEach(m=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${m.titre}</td><td>${m.localisation}</td><td>${m.type}</td><td>${m.prix}</td><td>${m.description}</td>
+      <td>
+        <button onclick="modifierMaison('${m._id}')">Modifier</button>
+        <button onclick="supprimerMaison('${m._id}', this)">Supprimer</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+async function supprimerMaison(id, btn){
+  if(!confirm("Supprimer cette maison ?")) return;
+  const res = await fetch(`${BASE_URL}/maisons/${id}`, { method:'DELETE', headers: authHeader() });
+  const result = await res.json();
+  if(result.success){
+    btn.closest('tr').remove();
+    alert(result.message);
+  }else alert(result.error||'Erreur');
+}
+
+// --- Ajouter / Modifier Maison ---
+const formAjouterMaison = document.getElementById('formAjouterMaison');
+const titreFormMaison = document.getElementById('titreFormMaison');
+async function ajouterMaisonHandler(e){
+  e.preventDefault();
+  const titre = formAjouterMaison.querySelector('input[placeholder="Titre de la maison"]').value;
+  const localisation = formAjouterMaison.querySelector('input[placeholder="Localisation"]').value;
+  const type = formAjouterMaison.querySelector('select').value;
+  const prix = formAjouterMaison.querySelector('input[placeholder="Prix / mois"]').value;
+  const description = formAjouterMaison.querySelector('textarea').value;
+
+  if(currentMaisonId){
+    const res = await fetch(`${BASE_URL}/maisons/${currentMaisonId}`, {
+      method:'PUT', headers:{ ...authHeader(), 'Content-Type':'application/json' },
+      body: JSON.stringify({ titre, localisation, type, prix, description })
+    });
+    const result = await res.json();
+    if(result.success){
+      alert('Maison modifiée !');
+      formAjouterMaison.reset();
+      currentMaisonId = null;
+      titreFormMaison.innerText = 'Ajouter une maison';
+      formAjouterMaison.querySelector('button').innerText = 'Ajouter maison';
+      loadMaisons();
+      showSection('maisons');
+    } else alert(result.error || 'Erreur');
+  } else {
+    const res = await fetch(`${BASE_URL}/maisons`, {
+      method:'POST', headers:{ ...authHeader(), 'Content-Type':'application/json' },
+      body: JSON.stringify({ titre, localisation, type, prix, description })
+    });
+    const result = await res.json();
+    if(result.success){
+      alert('Maison ajoutée !');
+      formAjouterMaison.reset();
+      loadMaisons();
+      showSection('maisons');
+    } else alert(result.error || 'Erreur');
+  }
+}
+formAjouterMaison.addEventListener('submit', ajouterMaisonHandler);
+async function modifierMaison(id){
+  const res = await fetch(`${BASE_URL}/maisons/${id}`, { headers: authHeader() });
+  const maison = await res.json();
+  formAjouterMaison.querySelector('input[placeholder="Titre de la maison"]').value = maison.titre;
+  formAjouterMaison.querySelector('input[placeholder="Localisation"]').value = maison.localisation;
+  formAjouterMaison.querySelector('select').value = maison.type;
+  formAjouterMaison.querySelector('input[placeholder="Prix / mois"]').value = maison.prix;
+  formAjouterMaison.querySelector('textarea').value = maison.description;
+  titreFormMaison.innerText = 'Modifier la maison';
+  formAjouterMaison.querySelector('button').innerText = 'Modifier maison';
+  currentMaisonId = id;
+  showSection('ajouter');
+}
+
+// --- Messages / Demandes ---
+async function loadDemandes() { 
+  try {
+    const res = await fetch(`${BASE_URL}/messages`, { headers: authHeader() });
+    const demandes = await res.json();
+    const tbody = document.getElementById('demandesBody');
+    tbody.innerHTML = '';
+
+    demandes.forEach(d => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${d.maison}</td>
+        <td>${d.nomClient}</td>
+        <td>${d.email}</td>
+        <td>${d.telephone || ''}</td>
+        <td>${d.message}</td>
+        <td>
+          <input type="text" class="reply-input" value="${d.reponseProprietaire || ''}" data-id="${d._id}">
+          <button class="btn-whatsapp" data-tel="${d.telephone}">Envoyer sur WhatsApp</button>
+          <button class="btn-delete" data-id="${d._id}" style="background:#e74c3c;margin-left:5px;">🗑 Supprimer</button>
+        </td>
+        <td class="statut">${d.statut === 'traité' ? '✅ Traité' : 'En attente'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Mise à jour du compteur de notifications
+    document.getElementById('notifCount').innerText = demandes.filter(d => d.statut !== 'traité').length;
+
+    // --- Envoyer sur WhatsApp ---
+    document.querySelectorAll('.btn-whatsapp').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const td = btn.closest('td');
+        const input = td.querySelector('.reply-input');
+        const reponse = input.value.trim();
+        const tel = btn.dataset.tel.replace(/[^0-9]/g, '');
+
+        if (!tel || !reponse) return alert('Numéro ou message vide !');
+
+        try {
+          // Enregistrer la réponse dans la base
+          const id = input.dataset.id;
+          const res = await fetch(`${BASE_URL}/messages/${id}/reponse`, {
+            method: 'PUT',
+            headers: { ...authHeader(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reponse })
+          });
+          const result = await res.json();
+          if (!result.success) throw new Error(result.error || 'Erreur');
+
+          td.closest('tr').querySelector('.statut').textContent = '✅ Traité';
+
+          // WhatsApp
+          const appUrl = `whatsapp://send?phone=${tel}&text=${encodeURIComponent(reponse)}`;
+          const webUrl = `https://api.whatsapp.com/send?phone=${tel}&text=${encodeURIComponent(reponse)}`;
+          window.location.href = appUrl;
+          setTimeout(() => { window.open(webUrl, "_blank"); }, 1000);
+        } catch (err) {
+          console.error(err);
+          alert('Erreur : ' + err.message);
+        }
+      });
+    });
+
+    // --- Supprimer un message ---
+    document.querySelectorAll('.btn-delete').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm("Voulez-vous vraiment supprimer ce message ?")) return;
+        try {
+          const id = btn.dataset.id;
+          const res = await fetch(`${BASE_URL}/messages/${id}`, {
+            method: "DELETE",
+            headers: authHeader()
+          });
+          const result = await res.json();
+          if (!res.ok) throw new Error(result.error || "Erreur suppression");
+
+          // Supprime la ligne du tableau
+          btn.closest('tr').remove();
+
+          // --- Met à jour immédiatement les statistiques ---
+          await loadStats();
+
+          alert("Message supprimé !");
+        } catch (err) {
+          console.error(err);
+          alert("Erreur : " + err.message);
+        }
+      });
+    });
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Statistiques
+async function loadStats() {
+  try {
+    const res = await fetch(`${BASE_URL}/stats`, { headers: authHeader() });
+    if (!res.ok) throw new Error("Erreur serveur stats");
+    const data = await res.json();
+
+    // Stats globales
+    document.getElementById('nbMaisons').textContent = data.maisons || 0;
+    document.getElementById('nbMessages').textContent = data.messages || 0;
+    document.getElementById('nbReservations').textContent = data.reservations || 0;
+
+    // Stats par localisation
+    const locList = document.getElementById('statsLocalisation');
+    locList.innerHTML = "";
+    (data.parLocalisation || []).forEach(l => {
+      const li = document.createElement("li");
+      li.textContent = `${l._id || "Inconnue"} : ${l.total} maison(s)`;
+      locList.appendChild(li);
+    });
+
+    // Stats par type
+    const typeList = document.getElementById('statsType');
+    typeList.innerHTML = "";
+    (data.parType || []).forEach(t => {
+      const li = document.createElement("li");
+      li.textContent = `${t._id || "Non défini"} : ${t.total} maison(s)`;
+      typeList.appendChild(li);
+    });
+
+  } catch (err) {
+    console.error("Erreur chargement stats:", err);
+    // On n’arrête pas le reste du site si stats bug
+    document.getElementById('nbMaisons').textContent = "Erreur";
+    document.getElementById('nbMessages').textContent = "Erreur";
+    document.getElementById('nbReservations').textContent = "Erreur";
+  }
+}
+
+// Rafraîchir toutes les 15 secondes
+setInterval(loadStats, 15000);
+
+
+// --- Initialisation ---
+showSection('profil');
+loadProfil();
+loadMaisons();
+loadDemandes();
+loadStats();
+</script>
+</body>
+</html>
